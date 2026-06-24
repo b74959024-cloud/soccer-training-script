@@ -1,0 +1,362 @@
+--[[
+    SOCCER TRAINING SCRIPT
+    GUI: Hitam pekat, kotak, centang
+    Fitur: Instant Wins (Switch) | GETS FREE TOKENS (Switch)
+    By: DeepMoon
+--]]
+
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local userInput = game:GetService("UserInputService")
+local tween = game:GetService("TweenService")
+local rs = game:GetService("ReplicatedStorage")
+
+-- Remote
+local remoteStorage = rs:WaitForChild("Packages"):WaitForChild("Network"):WaitForChild("RemoteEventStorage")
+local throwReward = remoteStorage:WaitForChild("ThrowReward")
+local claimDaily = remoteStorage:WaitForChild("ClaimDailyReward")
+local resetStreak = remoteStorage:WaitForChild("ResetDailyStreak")
+
+-- Hapus GUI lama
+local oldGui = playerGui:FindFirstChild("SoccerTrainingGUI")
+if oldGui then oldGui:Destroy() end
+
+-- ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Name = "SoccerTrainingGUI"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+-- ============================================
+-- MAIN FRAME (HITAM PEAK, GA ADA TRANSPARAN)
+-- ============================================
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 250, 0, 190)
+frame.Position = UDim2.new(0.5, -125, 0.05, 0)
+frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+frame.BackgroundTransparency = 0
+frame.ClipsDescendants = true
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 6)
+
+local stroke = Instance.new("UIStroke", frame)
+stroke.Color = Color3.fromRGB(60, 60, 60)
+stroke.Thickness = 1
+
+-- ============================================
+-- TITLE BAR
+-- ============================================
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 30)
+titleBar.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+titleBar.Parent = frame
+
+local titleCorner = Instance.new("UICorner", titleBar)
+titleCorner.CornerRadius = UDim.new(0, 6)
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(0.6, 0, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "⚽ SOCCER TRAINING"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 12
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+-- Minimize Button
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 22, 0, 22)
+minBtn.Position = UDim2.new(1, -48, 0.5, -11)
+minBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+minBtn.TextSize = 14
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Parent = titleBar
+local minCorner = Instance.new("UICorner", minBtn)
+minCorner.CornerRadius = UDim.new(0, 4)
+
+-- Close Button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 22, 0, 22)
+closeBtn.Position = UDim2.new(1, -26, 0.5, -11)
+closeBtn.BackgroundColor3 = Color3.fromRGB(60, 20, 20)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.fromRGB(255, 150, 150)
+closeBtn.TextSize = 11
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Parent = titleBar
+local closeCorner = Instance.new("UICorner", closeBtn)
+closeCorner.CornerRadius = UDim.new(0, 4)
+closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+-- ============================================
+-- CONTENT
+-- ============================================
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, 0, 1, -30)
+content.Position = UDim2.new(0, 0, 0, 30)
+content.BackgroundTransparency = 1
+content.Parent = frame
+
+-- ============================================
+-- MINIMIZE LOGIC
+-- ============================================
+local isMinimized = false
+local originalHeight = 190
+
+minBtn.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    local targetHeight = isMinimized and 30 or originalHeight
+    local slideInfo = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+    
+    if isMinimized then
+        local t1 = tween:Create(content, slideInfo, {Position = UDim2.new(0, 0, 0, -content.Size.Y.Offset)})
+        t1:Play()
+        t1.Completed:Connect(function() content.Visible = false end)
+        minBtn.Text = "+"
+    else
+        content.Visible = true
+        content.Position = UDim2.new(0, 0, 0, -content.Size.Y.Offset)
+        local t1 = tween:Create(content, slideInfo, {Position = UDim2.new(0, 0, 0, 30)})
+        t1:Play()
+        minBtn.Text = "-"
+    end
+    
+    local ft = tween:Create(frame, slideInfo, {Size = UDim2.new(0, 250, 0, targetHeight)})
+    ft:Play()
+end)
+
+-- ============================================
+-- FUNGSI BUAT SWITCH KOTAK + CENTANG
+-- ============================================
+local function createCheckbox(parent, labelText, defaultState, yPos, callback)
+    -- Label
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.7, 0, 0, 28)
+    label.Position = UDim2.new(0, 10, 0, yPos)
+    label.BackgroundTransparency = 1
+    label.Text = labelText
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextSize = 11
+    label.Font = Enum.Font.GothamBold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = parent
+    
+    -- Kotak checkbox
+    local box = Instance.new("Frame")
+    box.Size = UDim2.new(0, 22, 0, 22)
+    box.Position = UDim2.new(1, -32, 0, yPos + 3)
+    box.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    box.BorderSizePixel = 0
+    box.Parent = parent
+    local boxCorner = Instance.new("UICorner", box)
+    boxCorner.CornerRadius = UDim.new(0, 3)
+    
+    -- Stroke kotak
+    local boxStroke = Instance.new("UIStroke", box)
+    boxStroke.Color = Color3.fromRGB(80, 80, 80)
+    boxStroke.Thickness = 1
+    
+    -- Centang (default tersembunyi)
+    local check = Instance.new("TextLabel")
+    check.Size = UDim2.new(1, 0, 1, 0)
+    check.BackgroundTransparency = 1
+    check.Text = "✔"
+    check.TextColor3 = Color3.fromRGB(0, 255, 0)
+    check.TextSize = 16
+    check.Font = Enum.Font.GothamBold
+    check.Visible = defaultState
+    check.Parent = box
+    
+    local state = defaultState
+    
+    -- Tombol buat toggle (seluruh area box bisa diklik)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 22, 0, 22)
+    btn.Position = UDim2.new(1, -32, 0, yPos + 3)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+    btn.Parent = parent
+    
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        check.Visible = state
+        box.BackgroundColor3 = state and Color3.fromRGB(20, 50, 20) or Color3.fromRGB(30, 30, 30)
+        boxStroke.Color = state and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(80, 80, 80)
+        callback(state)
+    end)
+    
+    -- Set initial state
+    if defaultState then
+        box.BackgroundColor3 = Color3.fromRGB(20, 50, 20)
+        boxStroke.Color = Color3.fromRGB(0, 255, 0)
+    end
+    
+    return { set = function(newState)
+        state = newState
+        check.Visible = state
+        box.BackgroundColor3 = state and Color3.fromRGB(20, 50, 20) or Color3.fromRGB(30, 30, 30)
+        boxStroke.Color = state and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(80, 80, 80)
+    end}
+end
+
+-- ============================================
+-- VARIABEL SWITCH
+-- ============================================
+local winsState = true
+local tokenState = false
+local winsLoop = nil
+local tokenLoop = nil
+
+-- ============================================
+-- WINS LOOP
+-- ============================================
+local function startWinsLoop()
+    if winsLoop then task.cancel(winsLoop); winsLoop = nil end
+    winsLoop = task.spawn(function()
+        while winsState do
+            pcall(function()
+                throwReward:FireServer(0)
+            end)
+            task.wait(0.1)
+        end
+    end)
+end
+startWinsLoop()
+
+-- ============================================
+-- TOKEN LOOP
+-- ============================================
+local function startTokenLoop()
+    if tokenLoop then task.cancel(tokenLoop); tokenLoop = nil end
+    tokenLoop = task.spawn(function()
+        while tokenState do
+            local playerName = player.Name
+            pcall(function()
+                claimDaily:FireServer(playerName)
+                resetStreak:FireServer(playerName)
+            end)
+            task.wait(0.1)
+        end
+    end)
+end
+
+-- ============================================
+-- CHECKBOX 1: INSTANT WINS
+-- ============================================
+local winsCheck = createCheckbox(content, "🏆 INSTANT WINS", true, 4, function(state)
+    winsState = state
+    if state then
+        startWinsLoop()
+    else
+        if winsLoop then task.cancel(winsLoop); winsLoop = nil end
+    end
+end)
+
+-- ============================================
+-- DIVIDER 1
+-- ============================================
+local div1 = Instance.new("Frame")
+div1.Size = UDim2.new(1, -20, 0, 1)
+div1.Position = UDim2.new(0, 10, 0, 34)
+div1.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+div1.Parent = content
+
+-- ============================================
+-- CHECKBOX 2: GETS FREE TOKENS
+-- ============================================
+local tokenCheck = createCheckbox(content, "🎟️ GETS FREE TOKENS", false, 40, function(state)
+    tokenState = state
+    if state then
+        startTokenLoop()
+    else
+        if tokenLoop then task.cancel(tokenLoop); tokenLoop = nil end
+    end
+end)
+
+-- ============================================
+-- SUB LABEL TOKEN
+-- ============================================
+local subLabel = Instance.new("TextLabel")
+subLabel.Size = UDim2.new(0.7, 0, 0, 16)
+subLabel.Position = UDim2.new(0, 10, 0, 64)
+subLabel.BackgroundTransparency = 1
+subLabel.Text = "[EXCHANGE FOR GAMEPASS]"
+subLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+subLabel.TextSize = 8
+subLabel.Font = Enum.Font.Gotham
+subLabel.TextXAlignment = Enum.TextXAlignment.Left
+subLabel.Parent = content
+
+-- ============================================
+-- DIVIDER 2
+-- ============================================
+local div2 = Instance.new("Frame")
+div2.Size = UDim2.new(1, -20, 0, 1)
+div2.Position = UDim2.new(0, 10, 0, 84)
+div2.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+div2.Parent = content
+
+-- ============================================
+-- STATUS
+-- ============================================
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(0.9, 0, 0, 20)
+statusLabel.Position = UDim2.new(0.05, 0, 0, 94)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "👤 " .. player.Name
+statusLabel.TextColor3 = Color3.fromRGB(150, 200, 255)
+statusLabel.TextSize = 9
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextXAlignment = Enum.TextXAlignment.Center
+statusLabel.Parent = content
+
+-- ============================================
+-- DRAG
+-- ============================================
+local dragging = false
+local dragStart, frameStartPos
+
+local function onInputBegan(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        local hit = gui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y)
+        for _, obj in pairs(hit) do
+            if obj == titleBar or obj:IsDescendantOf(titleBar) then
+                if obj ~= minBtn and obj ~= closeBtn then
+                    dragging = true
+                    dragStart = input.Position
+                    frameStartPos = frame.Position
+                    break
+                end
+            end
+        end
+    end
+end
+
+local function onInputChanged(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(frameStartPos.X.Scale, frameStartPos.X.Offset + delta.X, frameStartPos.Y.Scale, frameStartPos.Y.Offset + delta.Y)
+    end
+end
+
+local function onInputEnded(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end
+
+titleBar.InputBegan:Connect(onInputBegan)
+userInput.InputChanged:Connect(onInputChanged)
+userInput.InputEnded:Connect(onInputEnded)
+
+print("✅ SOCCER TRAINING SCRIPT LOADED!")
+print("⚽ INSTANT WINS: ON")
+print("🎟️ GETS FREE TOKENS: OFF")
